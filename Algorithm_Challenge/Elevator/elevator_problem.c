@@ -46,7 +46,46 @@ static void delay(int16_t ms);
 //Note: The output should be a number between 0 and (BUILDING_HEIGHT-1), inclusive
 static int8_t setNextElevatorStop(struct building_s building)
 {
-	return 0;
+	int8_t currentFloor = building.elevator.currentFloor;
+    int8_t nextStop = -1;
+    int8_t closestDistance = BUILDING_HEIGHT; //Maximum possible distance
+    
+    //1: Check for passengers who need to get off at the next closest floor
+    for (int8_t i = 0; i < ELEVATOR_MAX_CAPACITY; i++) {
+		int8_t destinationFloor = building.elevator.passengers[i];
+
+        if (destinationFloor != -1) {//There is passenger in the elevator
+
+            int8_t distance = abs(destinationFloor - currentFloor);
+            if (distance < closestDistance) {
+                closestDistance = distance;
+                nextStop = destinationFloor;
+            }
+        }
+    }
+
+    //2: If no passengers need to exit, find the closest pickup request
+    if (nextStop == -1) {
+
+        for (int8_t floor = 0; floor < BUILDING_HEIGHT; floor++) {	
+			
+			//Loop through departure request slots
+            for (int8_t side = 0; side < 2; side++) {	
+				int8_t requestFloor = building.floors[floor].departures[side];
+				
+				if(requestFloor != -1){
+					int8_t distance = abs(floor-currentFloor);
+
+					if(distance < closestDistance){
+						closestDistance = distance;
+						nextStop = floor;
+					}
+				}
+			}
+        }
+    }
+
+    return nextStop;
 }
 
 

@@ -39,9 +39,11 @@ Candidate Action Items:
 - Make any other improvements to the code as you see fit
 - Answer the following questions:
   - What would you tell the junior engineer about ways that they could improve their code in the future? (1-3 sentences)
-    - ADD YOUR ANSWER HERE
+    - Use appropriate data types for cumulative metrics to prevent overflow or underflow issues.
+    - Debugging systematically—by isolating variables and printing intermediate values—can help catch logical errors early.
+    - Avoid copy-pasting logic without checking variable names.
   - How else would you change this code to make it better so you can build on it in the future?(1-10 sentences).
-    - ADD YOUR ANSWER HERE
+    - Instead of using a global variable (myIntersection), I would create functions that initialize, update, and manage intersection_s to improve modularity. I would also make the parameters like 'simulation_time' and 'lane_popularity' easier to configure, so I can experiment with different parameters easier. I would implement file I/O to store and reload the intersection state, allowing for debugging and repeatability. Writing unit tests to validate functions like 'advanceLane()' and 'checkForCrashes()', so it will be easier to pin point where the bug is located in the system.
 
 Don't forget; we are interested in both your solution and your thought process.
 
