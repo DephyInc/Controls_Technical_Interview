@@ -44,9 +44,78 @@ static void delay(int16_t ms);
 //To stop at a floor means to open the doors and let passengers on and off. It 
 //is possible to pass through a floor without stopping there.
 //Note: The output should be a number between 0 and (BUILDING_HEIGHT-1), inclusive
+int8_t direction = 1; // 1 is up and -1 is down, arbitrarily chosen
+
 static int8_t setNextElevatorStop(struct building_s building)
-{
-	return 0;
+{	
+	int8_t next_stop;
+	int8_t current_floor = building.elevator.currentFloor;
+	int8_t *passengers = building.elevator.passengers;
+
+	if(current_floor == BUILDING_HEIGHT-1){
+		direction = -1; // we can only go down from here
+	}
+	
+	if(current_floor == 0){
+		direction = 1; //we can only go up from here
+	}
+
+	// check if anyone on the elevator has a destination along the current direction
+	if(direction==1){
+		next_stop = BUILDING_HEIGHT - 1;
+		for(int8_t f=current_floor+1; f <= next_stop ; f++){
+			for(int8_t p=0;p<ELEVATOR_MAX_CAPACITY;p++){
+				if(passengers[p] == f){
+					next_stop = f;
+					// this means there is a passenger on the elevator that wants to go above the current floor
+				}
+			}
+		}
+	}
+
+	if(direction==-1){
+		next_stop = 0;
+		for(int8_t f=current_floor-1; f >= next_stop ; f--){
+			for(int8_t p=0;p<ELEVATOR_MAX_CAPACITY;p++){
+				if(passengers[p] == f){
+					next_stop = f;
+					// this means there is a passenger on the elevator that wants to go below the current floor
+				}
+			}
+		}
+	}
+	// check if you have capacity
+	int8_t capacity = 0;
+	for(int8_t p=0;p<ELEVATOR_MAX_CAPACITY;p++){
+		if(passengers[p]==-1){
+			capacity+=1;
+		}
+	}
+	// check if there is someone you can pick up on the way (if you have capacity)
+	
+	if(direction == 1 && capacity > 0){
+		for(int8_t f=current_floor; f < next_stop ; f++){
+			int8_t *destinations = building.floors[f].departures;
+			for(int8_t j=0; j < 2; j++){
+				if(destinations[j] > f){
+					next_stop = f;
+				}
+			}
+		}
+	}
+
+	if(direction == -1 && capacity >0){
+		for(int f=current_floor; f > next_stop ; f--){
+			int8_t *destinations = building.floors[f].departures;
+			for(int8_t j=0; j < 2; j++){
+				if(destinations[j] < f && destinations[j] != -1){
+					next_stop = f;
+				}
+			}
+		}
+	}
+	
+	return next_stop;
 }
 
 
