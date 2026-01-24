@@ -39,7 +39,7 @@ Candidate Action Items:
   above function, please do not edit the code that's already in the files, unless you are extremely certain that 
   there's a bug in the code.
 - Briefly describe your implementation (1-3 sentences).
-  - ADD YOUR ANSWER HERE
+  - The elevator moves back and forth between extremities, up or down. Say it is moving up. The next stop will be the minimum of two options: a floor above the elevator that is requested by a passenger on the elevator, and a floor above on which awaits a passenger also going up. The setNextElevatorStop() function initially sets next_stop = BUILDING_HEIGHT-1. Then, it finds the destinations of each up-going passenger on board and picks the nearest. next_step is updated to this value. Then, it checks if the elevator have capacity, and if so it find a floor between the current floor and next_stop with up-going passengers. If found, this becomes next_stop. If the elevator is full, we additionally add a check so that we turn before reaching an extreme in case nobody wants to get off at the extreme.
 
 Don't forget; we are interested in both your solution and your thought process.
 

@@ -28,7 +28,7 @@ struct intersection_s myIntersection;
 // Private Function Prototype(s):
 //****************************************************************************
 static void initIntersection(void);
-static char * setHorizantalTrafficLight(struct intersection_s intersection);
+static char * setHorizontalTrafficLight(struct intersection_s intersection);
 static char * setVerticalTrafficLight(struct intersection_s intersection);
 static void advanceLane(char * trafficColor, struct lane_of_cars_s * lane);
 static void drawIntersection(struct intersection_s intersection);
@@ -56,14 +56,16 @@ void main(void)
 	for(int8_t i = 0; i < 120; i++)
 	{
 		//Update the traffic lights
-		myIntersection.horizantalTrafficColor = setHorizantalTrafficLight(myIntersection);
 		myIntersection.verticalTrafficColor = setVerticalTrafficLight(myIntersection);
+		myIntersection.horizontalTrafficColor = setHorizontalTrafficLight(myIntersection);
+		
 
 		//Advance the lanes if possible
-		advanceLane(myIntersection.horizantalTrafficColor, &myIntersection.westboundCars);
-		advanceLane(myIntersection.horizantalTrafficColor, &myIntersection.eastboundCars);
 		advanceLane(myIntersection.verticalTrafficColor, &myIntersection.northboundCars);
 		advanceLane(myIntersection.verticalTrafficColor, &myIntersection.southboundCars);
+		advanceLane(myIntersection.horizontalTrafficColor, &myIntersection.westboundCars);
+		advanceLane(myIntersection.horizontalTrafficColor, &myIntersection.eastboundCars);
+		
 
 		//Draw the intersection
 		system("clear");
@@ -81,13 +83,18 @@ void main(void)
 		//Check if all the cars have left the lanes
 		if(myIntersection.northboundCars.carsThatHaveLeft == 10 && myIntersection.southboundCars.carsThatHaveLeft == 10 && myIntersection.westboundCars.carsThatHaveLeft == 10 && myIntersection.eastboundCars.carsThatHaveLeft == 10)
 		{
+			// FIXED BUG where totalWaitTime was overflowing due to a smaller size (int8_t)
 			int16_t totalWaitTime = myIntersection.northboundCars.timeWaiting + myIntersection.southboundCars.timeWaiting + myIntersection.westboundCars.timeWaiting + myIntersection.eastboundCars.timeWaiting;
+			int16_t totalWaitTime_EW = myIntersection.westboundCars.timeWaiting + myIntersection.eastboundCars.timeWaiting;
+			int16_t totalWaitTime_NS = myIntersection.northboundCars.timeWaiting + myIntersection.southboundCars.timeWaiting; 
 			printf("SUCCESS: You got all the cars through! The total wait time was: %i seconds!\n", totalWaitTime);
+			printf("EW %i seconds, NS %i seconds", totalWaitTime_EW, totalWaitTime_NS);
 			return;
 		}
 	}
 
 	//If the animation time's out, let them know their score.
+	// FIXED BUG where totalWaitTime was overflowing due to a smaller size (int8_t)
 	int8_t totalCarsThatMadeIt = myIntersection.northboundCars.carsThatHaveLeft + myIntersection.southboundCars.carsThatHaveLeft + myIntersection.westboundCars.carsThatHaveLeft + myIntersection.eastboundCars.carsThatHaveLeft;
 	int16_t totalWaitTime = myIntersection.northboundCars.timeWaiting + myIntersection.southboundCars.timeWaiting + myIntersection.westboundCars.timeWaiting + myIntersection.eastboundCars.timeWaiting;
 	printf("FAIL: Traffic Jam! You ran out of time. You got %i/40 cars through in 120 seconds. The total wait time was: %i seconds.\n", totalCarsThatMadeIt, totalWaitTime);
@@ -99,22 +106,24 @@ void main(void)
 
 static void initIntersection(void)
 {
-	myIntersection.horizantalTrafficColor = "R";
+	myIntersection.horizontalTrafficColor = "R";
 	myIntersection.verticalTrafficColor = "R";
 
 	myIntersection.eastboundCars.popularity = 3;
 	myIntersection.westboundCars.popularity = 5;
 	myIntersection.northboundCars.popularity = 2;
 	myIntersection.southboundCars.popularity = 4;
+
 }
 
-static char * setHorizantalTrafficLight(struct intersection_s intersection)
+static char * setHorizontalTrafficLight(struct intersection_s intersection)
 {
 	static int8_t t = 0;
-	char * currentColor = intersection.horizantalTrafficColor;
+	char * currentColor = intersection.horizontalTrafficColor;
 	char * newColor = currentColor;
 	traffic_light_colors_t currentColorEnum = -1;
 
+	// FIXED BUG where these if blocks were improperly defined/nested. Also fixed this in the vertical control function.
 	if(strcmp(currentColor,"R") == 0)
 	{
 		currentColorEnum = RED;
@@ -122,12 +131,12 @@ static char * setHorizantalTrafficLight(struct intersection_s intersection)
 	else if(strcmp(currentColor,"G") == 0)
 	{
 		currentColorEnum = GREEN;
-
-		if(strcmp(currentColor,"Y") == 0)
-		{
-			currentColorEnum = YELLOW;
-		}
+	}	
+	else if(strcmp(currentColor,"Y") == 0)
+	{
+		currentColorEnum = YELLOW;
 	}
+	
 
 	t++;
 	switch(currentColorEnum)
@@ -138,13 +147,18 @@ static char * setHorizantalTrafficLight(struct intersection_s intersection)
 				newColor = "G";
 				t = 0;
 			}
+			// FIXED BUG added breaks
+			break;
 
 		case GREEN:
-			if((intersection.eastboundCars.carsWaitingAtIntersection + intersection.westboundCars.carsWaitingAtIntersection < intersection.northboundCars.carsWaitingAtIntersection + intersection.southboundCars.carsWaitingAtIntersection) || t > 10)
+			// I added a small delay. of 5 seconds to this if statement to allow a little more time for cars to pass. 
+			// I chose it arbitrarily but using popularity and live data a better number could be chosen
+			if(((t > 5) && (intersection.eastboundCars.carsWaitingAtIntersection + intersection.westboundCars.carsWaitingAtIntersection < intersection.northboundCars.carsWaitingAtIntersection + intersection.southboundCars.carsWaitingAtIntersection)) || t > 10)
 			{
 				newColor = "Y";
 				t = 0;
 			}
+			break;
 
 		case YELLOW:
 			if(t > 1)
@@ -152,10 +166,12 @@ static char * setHorizantalTrafficLight(struct intersection_s intersection)
 				newColor = "R";
 				t = 0;
 			}
+			break;
 
 		default:
 			newColor = "R";
 			t = 0;	
+			break;
 	}
 
 	return newColor;
@@ -171,12 +187,11 @@ static char * setVerticalTrafficLight(struct intersection_s intersection)
 	if(strcmp(currentColor,"R") == 0)
 	{
 		currentColorEnum = RED;
-
-		if(strcmp(currentColor,"G") == 0)
-		{	
-			currentColorEnum = GREEN;
-		}
 	}
+	else if(strcmp(currentColor,"G") == 0)
+	{
+		currentColorEnum = GREEN;
+	}	
 	else if(strcmp(currentColor,"Y") == 0)
 	{
 		currentColorEnum = YELLOW;
@@ -186,7 +201,7 @@ static char * setVerticalTrafficLight(struct intersection_s intersection)
 	switch(currentColorEnum)
 	{
 		case RED:
-			if((intersection.eastboundCars.carsWaitingAtIntersection + intersection.westboundCars.carsWaitingAtIntersection < intersection.northboundCars.carsWaitingAtIntersection + intersection.southboundCars.carsWaitingAtIntersection) && (strcmp(intersection.horizantalTrafficColor,"R") == 0))
+			if((intersection.eastboundCars.carsWaitingAtIntersection + intersection.westboundCars.carsWaitingAtIntersection < intersection.northboundCars.carsWaitingAtIntersection + intersection.southboundCars.carsWaitingAtIntersection) && (strcmp(intersection.horizontalTrafficColor,"R") == 0))
 			{
 				newColor = "G";
 				t = 0;
@@ -194,7 +209,7 @@ static char * setVerticalTrafficLight(struct intersection_s intersection)
 			break;
 
 		case GREEN:
-			if((intersection.eastboundCars.carsWaitingAtIntersection + intersection.westboundCars.carsWaitingAtIntersection >= intersection.northboundCars.carsWaitingAtIntersection + intersection.southboundCars.carsWaitingAtIntersection) || t > 10)
+			if(((t > 5) && (intersection.eastboundCars.carsWaitingAtIntersection + intersection.westboundCars.carsWaitingAtIntersection >= intersection.northboundCars.carsWaitingAtIntersection + intersection.southboundCars.carsWaitingAtIntersection)) || t > 10)
 			{
 				newColor = "Y";
 				t = 0;
@@ -259,9 +274,9 @@ static void advanceLane(char * trafficColor, struct lane_of_cars_s * lane)
 static void drawIntersection(struct intersection_s intersection)
 {
 	drawUpperVerticalRoad(intersection.verticalTrafficColor,intersection.northboundCars,intersection.southboundCars);
-	drawWestboundLane(intersection.horizantalTrafficColor,intersection.westboundCars);
+	drawWestboundLane(intersection.horizontalTrafficColor,intersection.westboundCars);
 	printf("----------          ---------- \n");
-	drawEastboundLane(intersection.horizantalTrafficColor,intersection.eastboundCars);
+	drawEastboundLane(intersection.horizontalTrafficColor,intersection.eastboundCars);
 	drawLowerVerticalRoad(intersection.verticalTrafficColor,intersection.northboundCars,intersection.southboundCars);
 }
 
@@ -423,10 +438,11 @@ static void delay(int16_t ms)
 }
 
 static int8_t checkForCrashes(void)
-{
-	int8_t isHorizantalCarInIntersection = (myIntersection.westboundCars.carsInIntersection | myIntersection.eastboundCars.carsInIntersection);
-	int8_t isVerticalCarInIntersection = (myIntersection.westboundCars.carsInIntersection | myIntersection.eastboundCars.carsInIntersection);
+{	
+	// FIXED BUG where the two lines were essentially repeats of each other.
+	int8_t isHorizontalCarInIntersection = (myIntersection.westboundCars.carsInIntersection | myIntersection.eastboundCars.carsInIntersection);
+	int8_t isVerticalCarInIntersection = (myIntersection.northboundCars.carsInIntersection | myIntersection.southboundCars.carsInIntersection);
 
-	if(isHorizantalCarInIntersection && isVerticalCarInIntersection){return 1;}
+	if(isHorizontalCarInIntersection && isVerticalCarInIntersection){return 1;}
 	return 0;
 }

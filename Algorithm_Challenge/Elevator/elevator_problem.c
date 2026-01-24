@@ -36,6 +36,10 @@ static void drawFloor(struct floor_s floor, int8_t floorNumber, struct elevator_
 static void drawElevator(struct elevator_s elevator, int8_t doorStatus);
 static void delay(int16_t ms);
 
+// This function finds a floor along the travel direction where a passenger awaits who is also going in the same direction.
+static int8_t getIntermediateStoppingFloor(struct building_s building, int8_t direction, int8_t capacity, int8_t next_stop);
+
+
 //****************************************************************************
 // Functions You (the Interviewee) Should Edit:
 //****************************************************************************
@@ -44,11 +48,118 @@ static void delay(int16_t ms);
 //To stop at a floor means to open the doors and let passengers on and off. It 
 //is possible to pass through a floor without stopping there.
 //Note: The output should be a number between 0 and (BUILDING_HEIGHT-1), inclusive
+
+// 1 is up and -1 is down, arbitrarily chosen
+int8_t direction = 1;
+
 static int8_t setNextElevatorStop(struct building_s building)
-{
-	return 0;
+{	
+	
+	int8_t next_stop;
+
+	// Get some values and arrays for easy access
+	int8_t current_floor = building.elevator.currentFloor;
+	int8_t *passengers = building.elevator.passengers;
+
+	// we can only go down from the top
+	if(current_floor == BUILDING_HEIGHT-1){
+		direction = -1;
+	}
+	
+	 // we can only go up from the bottom
+	if(current_floor == 0){
+		direction = 1;
+	}
+ 
+	// Check capacity of the elevator. capacity = 0 when the elevator is full
+	int8_t capacity = 0;
+	for(int8_t p = 0; p < ELEVATOR_MAX_CAPACITY; p++){
+		if(passengers[p] == -1){
+			capacity += 1;
+		}
+	}
+	// Not the most elegant implementation but the while loop ensures that if a direction flip is necessary, we go through
+	// the appropriate code block at least once. e.g. if in line 129 we determined that the direction should be switched to 1, the code block at line 87 would obviously not execute without this loop. Perhaps a better way to do this would be using recursion?
+
+	int8_t i = 0;
+	while(i < 2){
+	// check if anyone on the elevator has a destination above the current floor of the elevator
+	if(direction==1){
+		
+		next_stop = BUILDING_HEIGHT-1; // default next_stop
+		
+		int8_t up_flag = 0; // flag to store if anyone is moving up
+		int8_t f = current_floor + 1; // start looking for destinations one above the current floor
+
+		while(((direction==1) && (f <= next_stop)) || ((direction==-1) && (f >= next_stop))){
+			for(int8_t p = 0; p < ELEVATOR_MAX_CAPACITY; p++){
+				if(passengers[p] == f){
+					next_stop = f;
+					up_flag = 1;
+					// this means there is a passenger on the elevator that wants to go above the current floor
+				}
+				}
+				f+=direction;
+			}
+		// if you have no capacity, and no passenger wants to go up, just change directions, no point continuing	
+		if(up_flag == 0 && capacity == 0){
+			direction = -1;
+		}
+
+		}
+
+	// check if anyone on the elevator has a destination below
+	if(direction==-1){
+		next_stop = 0;
+		int8_t down_flag = 0;
+		int8_t f = current_floor - 1; // start looking for destinations one below the current floor
+
+		// for(int8_t f = current_floor - 1; f >= next_stop ; f--)
+		while(((direction==1) && (f <= next_stop)) || ((direction==-1) && (f >= next_stop))){
+			for(int8_t p = 0 ;p < ELEVATOR_MAX_CAPACITY; p++){
+				if(passengers[p] == f){
+					next_stop = f;
+					down_flag = 1;
+					// this means there is a passenger on the elevator that wants to go below the current floor
+				}
+			}
+			f+=direction;
+		}
+		if(down_flag == 0 && capacity == 0){
+			direction = 1;
+		}
+	}
+	i++;
+}
+	
+
+	// check if there is someone you can pick up on the way (if you have capacity)
+	next_stop = getIntermediateStoppingFloor(building, direction, capacity, next_stop);
+	
+	return next_stop;
 }
 
+static int8_t getIntermediateStoppingFloor(struct building_s building, int8_t direction, int8_t capacity, int8_t next_stop)
+{		
+	
+	// Get the current floor
+	int8_t f = building.elevator.currentFloor;
+	// Do the rest only if we have capacity
+	if(capacity > 0){
+		
+		while(((direction==1) && (f < next_stop)) || ((direction==-1) && (f > next_stop))){
+			int8_t *destinations = building.floors[f].departures;
+			for(int8_t j = 0; j < 2; j++){
+				// Destinations should not be -1, and the range is dependent on direction
+				if((direction==1 && destinations[j] > f) || (direction==-1 && destinations[j] < f) && (destinations[j] != -1)){
+					next_stop = f;
+				}
+			}
+			f+=direction;
+		}
+	}
+	return next_stop;
+}
 
 //****************************************************************************
 //YOU CAN REVIEW THE CODE BELOW BUT DO NOT EDIT IT UNLESS YOU'RE 3000% SURE 
@@ -64,7 +175,7 @@ static int8_t setNextElevatorStop(struct building_s building)
 void main(void)
 {
 	//Seed my random number generator
-	srand(time(0));
+	srand(10);//time(0));
 
 	//Initialize the building
 	initBuilding();
@@ -261,5 +372,5 @@ static void delay(int16_t ms)
     clock_t startTime = clock();
  
     //Looping till required time is not achieved
-    while(clock() < startTime + ms);
+    while(clock() < startTime + 500*ms);
 }

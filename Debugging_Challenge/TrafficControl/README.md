@@ -36,12 +36,25 @@ To run the project, type the following in your bash terminal:
 
 Candidate Action Items:
 - Find the errors in the code to make the simulation work as the junior engineer intended
+  - checkForCrashes() has an error where it was only using locations of cars in one direction.
+  - The cumulative time was strange because of wrapping. To fix it, I changed the type from int8_t to int16_t.
+  - I added missing break statements inside setHorizontalTrafficLight().
+  - In setHorizontalTrafficLight() and setVerticalTrafficLight(), the initial if code blocks were incorrectly mapping character colors to enum colors.
+  - Fixed a trivial typo horizantal to horizontal
+  
 - Make any other improvements to the code as you see fit
+  - I added a short delay to the green light in both functions, which significantly reduced the overall wait time. This is because in the original implementation, as soon as the population of cars shifted by 1 from north-south to east-west or vice versa, it triggered the green to turn to yellow and red, not allowing enough time to let cars through. 
+  - I split up the total wait time between the two directions. This was helpful in exploring how the control should respond to any dynamic changes in street popularity/usage. 
+
 - Answer the following questions:
   - What would you tell the junior engineer about ways that they could improve their code in the future? (1-3 sentences)
-    - ADD YOUR ANSWER HERE
+    - The code could be more thoroughly commented to allow a new programmer to get familiar.
+    - The name "popularity" is a bit misleading. I initially thought traffic amount was proportional to popularity but it is the other way round.
+    - 
+   
   - How else would you change this code to make it better so you can build on it in the future?(1-10 sentences).
-    - ADD YOUR ANSWER HERE
+    - A program like this would likely deal with dynamically changing popularity values for the streets. I would add a parameter to the algorithm that provides a variable delay to the green lights that relies on live information from the intersection. Ideally we want to minimize the total wait time, and make sure the average wait time is comparable between the two directions. 
+    - I am not quite sure how to implement this, but it seems that there is redundancy in the program. One light can be red only when the other is green, we should use this information to make the control simpler.
 
 Don't forget; we are interested in both your solution and your thought process.
 
