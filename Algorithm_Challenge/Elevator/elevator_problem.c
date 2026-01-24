@@ -78,7 +78,11 @@ static int8_t setNextElevatorStop(struct building_s building)
 			capacity += 1;
 		}
 	}
+	// Not the most elegant implementation but the while loop ensures that if a direction flip is necessary, we go through
+	// the appropriate code block at least once. e.g. if in line 129 we determined that the direction should be switched to 1, the code block at line 87 would obviously not execute without this loop. Perhaps a better way to do this would be using recursion?
 
+	int8_t i = 0;
+	while(i < 2){
 	// check if anyone on the elevator has a destination above the current floor of the elevator
 	if(direction==1){
 		
@@ -125,6 +129,8 @@ static int8_t setNextElevatorStop(struct building_s building)
 			direction = 1;
 		}
 	}
+	i++;
+}
 	
 
 	// check if there is someone you can pick up on the way (if you have capacity)
@@ -169,7 +175,7 @@ static int8_t getIntermediateStoppingFloor(struct building_s building, int8_t di
 void main(void)
 {
 	//Seed my random number generator
-	srand(time(0));
+	srand(10);//time(0));
 
 	//Initialize the building
 	initBuilding();
@@ -366,5 +372,5 @@ static void delay(int16_t ms)
     clock_t startTime = clock();
  
     //Looping till required time is not achieved
-    while(clock() < startTime + ms);
+    while(clock() < startTime + 500*ms);
 }
