@@ -108,7 +108,10 @@ static int8_t setNextElevatorStop(struct building_s building)
 	if(direction==-1){
 		next_stop = 0;
 		int8_t down_flag = 0;
-		for(int8_t f = current_floor - 1; f >= next_stop ; f--){
+		int8_t f = current_floor - 1; // start looking for destinations one below the current floor
+
+		// for(int8_t f = current_floor - 1; f >= next_stop ; f--)
+		while(((direction==1) && (f <= next_stop)) || ((direction==-1) && (f >= next_stop))){
 			for(int8_t p = 0 ;p < ELEVATOR_MAX_CAPACITY; p++){
 				if(passengers[p] == f){
 					next_stop = f;
@@ -116,6 +119,7 @@ static int8_t setNextElevatorStop(struct building_s building)
 					// this means there is a passenger on the elevator that wants to go below the current floor
 				}
 			}
+			f+=direction;
 		}
 		if(down_flag == 0 && capacity == 0){
 			direction = 1;
